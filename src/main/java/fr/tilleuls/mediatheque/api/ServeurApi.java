@@ -122,11 +122,30 @@ public class ServeurApi {
             repondre(echange, 500, new Erreur("Erreur interne"));
         } finally {
             String methode = echange.getRequestMethod();
-            String chemin = echange.getRequestURI().getPath();
-            requetes.labelValues(methode, chemin, String.valueOf(echange.getResponseCode())).inc();
-            durees.labelValues(methode, chemin).observe((System.nanoTime() - debut) / 1e9);
+            // MED-403 : l'étiquette « path » contient le gabarit de la route, plus le chemin
+            // complet. Avant, chaque fiche consultée (/api/documents/L-12345) créait sa propre
+            // série : 167 790 séries après 2 minutes de charge. Prometheus garde chaque série en
+            // mémoire : c'est l'explosion de cardinalité.
+            String route = route(echange.getRequestURI().getPath());
+            requetes.labelValues(methode, route, String.valueOf(echange.getResponseCode())).inc();
+            durees.labelValues(methode, route).observe((System.nanoTime() - debut) / 1e9);
             echange.close();
         }
+    }
+
+    // MED-403 : un nombre fini de valeurs possibles, quelle que soit la requête. Les chemins
+    // inconnus (robots, scanners) sont regroupés sous « autre ».
+    static String route(String chemin) {
+        if (chemin.startsWith("/api/documents/")) {
+            return "/api/documents/{code}";
+        }
+        if (chemin.startsWith("/api/adherents/") && chemin.endsWith("/reservations")) {
+            return "/api/adherents/{numero}/reservations";
+        }
+        return switch (chemin) {
+            case "/", "/health", "/metrics", "/api/documents", "/api/emprunts", "/api/reservations" -> chemin;
+            default -> "autre";
+        };
     }
 
     private void router(HttpExchange echange) throws IOException {
