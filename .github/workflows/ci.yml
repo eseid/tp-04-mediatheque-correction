@@ -35,6 +35,20 @@ jobs:
         with:
           name: allure-results
           path: target/allure-results/
+      # MED-405 : matrice de traçabilité règle -> tests -> résultat, calculée à partir des
+      # résultats Allure, affichée dans le résumé du run et gardée comme artefact. Même si
+      # des tests échouent : c'est là qu'on veut savoir quelle règle n'est plus tenue.
+      - name: Matrice de traçabilité
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        run: |
+          scripts/tracabilite.sh docs/SPEC_RESERVATION.md target/allure-results > TRACABILITE.md
+          cat TRACABILITE.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier la matrice
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tracabilite
+          path: TRACABILITE.md
 
   mutation:
     needs: tests-unitaires

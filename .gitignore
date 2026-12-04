@@ -16,3 +16,6 @@ allure-results/
 
 # Base de données de Prometheus lancé depuis la racine du dépôt (MED-403)
 data/
+
+# Matrice de traçabilité générée (MED-405)
+TRACABILITE.md
