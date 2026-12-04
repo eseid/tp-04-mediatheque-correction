@@ -26,6 +26,15 @@ jobs:
       - name: Tests unitaires
         shell: bash
         run: ./mvnw -B test
+      # MED-402 : les résultats Allure sont gardés pour le job rapport-allure. Seulement ceux
+      # d'Ubuntu : les mêmes tests sous Windows apparaîtraient en double. Même si des tests
+      # échouent : c'est là qu'on a besoin du rapport.
+      - name: Résultats Allure
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: target/allure-results/
 
   mutation:
     needs: tests-unitaires
@@ -223,3 +232,47 @@ jobs:
           allow_issue_writing: false
           # Le rapport (HTML, Markdown, JSON) est publié comme artefact « rapport-zap »
           artifact_name: rapport-zap
+
+  # MED-402 : rapport Allure publié sur GitHub Pages, à chaque push sur main. Chaque job
+  # tourne sur une machine neuve : les résultats arrivent du job tests-unitaires par un
+  # artefact.
+  rapport-allure:
+    needs: tests-unitaires
+    # Même si des tests ont échoué, et seulement pour un push sur main
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    env:
+      # Version précise, comme Hurl et JMeter au TP 3
+      ALLURE_VERSION: 2.46.2
+    steps:
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Récupérer les résultats des tests
+        uses: actions/download-artifact@v8
+        with:
+          name: allure-results
+          path: allure-results
+      - name: Configurer GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v6
+      - name: Installer Allure ${{ env.ALLURE_VERSION }}
+        run: |
+          curl -fsSL -o allure.zip https://github.com/allure-framework/allure2/releases/download/${ALLURE_VERSION}/allure-${ALLURE_VERSION}.zip
+          unzip -q allure.zip
+          echo "$PWD/allure-${ALLURE_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Générer le rapport
+        run: allure generate allure-results -o allure-report --clean
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report
+      - name: Publier sur GitHub Pages
+        id: deploiement
+        uses: actions/deploy-pages@v5
