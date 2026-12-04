@@ -263,6 +263,16 @@ jobs:
       - name: Configurer GitHub Pages
         id: pages
         uses: actions/configure-pages@v6
+      # MED-402 (2/2) : la tendance. Le runner est neuf à chaque run, mais le rapport
+      # précédent est publié : son dossier history/ est remis dans les résultats, où
+      # allure generate le lit. Au premier run, rien n'est publié : on continue sans.
+      - name: Récupérer l'historique du rapport précédent
+        run: |
+          mkdir -p allure-results/history
+          for f in history.json history-trend.json duration-trend.json categories-trend.json retry-trend.json; do
+            curl -fsSL "${{ steps.pages.outputs.base_url }}/history/$f" -o "allure-results/history/$f" \
+              || echo "Pas encore d'historique pour $f (premier rapport ?)"
+          done
       - name: Installer Allure ${{ env.ALLURE_VERSION }}
         run: |
           curl -fsSL -o allure.zip https://github.com/allure-framework/allure2/releases/download/${ALLURE_VERSION}/allure-${ALLURE_VERSION}.zip
