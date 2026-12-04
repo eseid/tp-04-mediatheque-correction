@@ -13,3 +13,6 @@ jmeter.log
 # lance les tests depuis l'IDE, qui ignore la configuration de surefire.
 allure-report/
 allure-results/
+
+# Base de données de Prometheus lancé depuis la racine du dépôt (MED-403)
+data/
