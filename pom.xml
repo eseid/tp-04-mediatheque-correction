@@ -86,8 +86,8 @@
                 <version>3.5.5</version>
                 <configuration>
                     <skipTests>${skipUTs}</skipTests>
-                    <!-- Un test échoue de temps en temps en CI : on le relance jusqu'à 2 fois -->
-                    <rerunFailingTestsCount>2</rerunFailingTestsCount>
+                    <!-- MED-401 : rerunFailingTestsCount supprimé. Relancer un test en échec jusqu'à
+                         ce qu'il passe ne corrige rien : ça cache le test instable. -->
                     <systemPropertyVariables>
                         <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
                     </systemPropertyVariables>
