@@ -5,12 +5,16 @@ import fr.tilleuls.mediatheque.model.Categorie;
 import fr.tilleuls.mediatheque.model.Document;
 import fr.tilleuls.mediatheque.model.Emprunt;
 import fr.tilleuls.mediatheque.model.TypeDocument;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Epic("Relances")
+@Feature("Lettre de relance")
 class LettreRelanceTest {
 
     private final LettreRelance lettre = new LettreRelance();
