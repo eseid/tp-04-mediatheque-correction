@@ -308,8 +308,17 @@ public class ServeurApi {
         // Les réponses (disponibilité, réservations) changent à chaque emprunt : pas de cache.
         entetes.set("Cache-Control", "no-store");
         if (type.startsWith("text/html")) {
-            entetes.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+            // Alertes ZAP 10038, 10020, 10063, 90004, 10055, sur la page d'accueil. Elle n'a ni
+            // script, ni style, ni ressource externe : on peut tout interdire sans rien casser.
+            // frame-ancestors, form-action et base-uri ne se replient pas sur default-src :
+            // absents, ils autorisent tout (10055), on les écrit explicitement.
+            entetes.set("Content-Security-Policy",
+                    "default-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
             entetes.set("X-Frame-Options", "DENY");
+            entetes.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+            entetes.set("Cross-Origin-Embedder-Policy", "require-corp");
+            entetes.set("Cross-Origin-Opener-Policy", "same-origin");
+            entetes.set("Cross-Origin-Resource-Policy", "same-origin");
         }
         echange.sendResponseHeaders(statut, corps.length);
         try (OutputStream sortie = echange.getResponseBody()) {
